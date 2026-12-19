@@ -1,3 +1,13 @@
+Update 3.1.0:
+    Chore:
+        - Version bump to 3.1.0, no change in the module itself: the 3.0.3 work was never published and its content is now carried by this release
+        - Version following FQ Card Engine and FQ Enhanced Combat: the modules are published together
+
+Update 3.0.2:
+    Chore:
+        - Foundry 14.371 and dnd5e 6.1.2 verified, with no change needed on our side
+        - Version following FQ Card Engine and FQ Enhanced Combat: the three modules are published together
+
 Update 3.0.1:
     Chore:
         - Version bump: Foundry 14.369 and dnd5e 6.0.6 verified, two patch releases that needed no change on our side

@@ -1,3 +1,13 @@
+v3.1.0:
+Chore :
+- Montée en 3.1.0, sans changement dans le module lui-même : la 3.0.3 n'a jamais été publiée et son contenu est porté par cette version
+- Version alignée sur fq-card-engine et fq-enhanced-combat : les modules sont publiés ensemble
+
+v3.0.2:
+Chore :
+- Support de la version Foundry 14.371 et DND5E 6.1.2, sans rien demander de notre côté
+- Version alignée sur fq-card-engine et fq-enhanced-combat : les trois modules sont publiés ensemble
+
 v3.0.1:
 Chore :
 - Support de la version Foundry 14.369 et DND5E 6.0.6, deux versions correctives n'ayant rien demandé de notre côté.
