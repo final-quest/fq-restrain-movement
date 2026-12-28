@@ -1,5 +1,10 @@
 Update 3.1.0:
     Chore:
+        - A typo in a variable name is now stopped by the linter. The `no-undef` rule is back on: the names the code may use without importing them — the browser's and Foundry's — are declared in `eslint.config.js`, by hand and in short lists, since the full list of a browser's names would let `name`, `event` or `status` through. Any other free name fails the lint instead of failing in the middle of a game
+        - Test coverage has a floor. The CI now measures coverage on every push and fails under 78 % of statements and lines, 79 % of branches and 62 % of functions — one point under the figures of the day it was set — so coverage can no longer slide back unnoticed
+        - CI and release run on Node 24 — Node 20 has reached its end of life — and on the current major of the GitHub actions, which no longer run on the deprecated Node 20 runtime
+        - Development tools patched: the 12 `npm audit` alerts are gone (Vitest 4.1.12 and the libraries underneath). Nothing shipped in the module changes
+        - Line endings are pinned to LF by a `.gitattributes`, as in the other FQ modules: a checkout on Windows no longer hands back CRLF files
         - Version bump to 3.1.0, no change in the module itself: the 3.0.3 work was never published and its content is now carried by this release
         - Version following FQ Card Engine and FQ Enhanced Combat: the modules are published together
 
