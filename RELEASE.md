@@ -1,4 +1,8 @@
 Update 3.1.0:
+    Feat:
+        - A move blocked by the speed limit now says by how much. The decision handed to the `fq-restrain-movement.evaluate` hook carries an `overrun` record - `{action, limit, travelled, units}`: the movement mode, its cap, the distance covered since the start of the turn and the unit of both figures, the scene's - so that another module can grant an exception on figures instead of measuring the path again. When several points of a path exceed their cap, the record is the heaviest one relative to its cap. The module itself decides nothing new: without a listener, a move beyond the speed is blocked as before
+    Fix:
+        - `decision.distance` is filled in for the listeners of the `fq-restrain-movement.evaluate` hook: it was read before the speed limit had measured the path, and was always empty
     Chore:
         - A typo in a variable name is now stopped by the linter. The `no-undef` rule is back on: the names the code may use without importing them — the browser's and Foundry's — are declared in `eslint.config.js`, by hand and in short lists, since the full list of a browser's names would let `name`, `event` or `status` through. Any other free name fails the lint instead of failing in the middle of a game
         - Test coverage has a floor. The CI now measures coverage on every push and fails under 78 % of statements and lines, 79 % of branches and 62 % of functions — one point under the figures of the day it was set — so coverage can no longer slide back unnoticed

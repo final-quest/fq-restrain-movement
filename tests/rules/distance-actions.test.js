@@ -203,4 +203,35 @@ describe("règle distance — bascule de vitesse entre modes sur un même tour",
 
     expect(rule.evaluate(context).allowed).toBe(false);
   });
+
+  it("relève le dépassement le plus lourd rapporté à son plafond, pas le premier", () => {
+    const rule = makeDistanceRule(makeDeps());
+    // Marche : 35 sur 30 (1,17 fois le plafond). Vol : 115 sur 60 (1,92 fois).
+    const context = combatCtx({
+      movementAction: "fly",
+      path: makeActionPath(["walk", "fly"]),
+      measurePath: makeSegmentedMeasure([35, 80]),
+    });
+
+    const result = rule.evaluate(context);
+
+    expect(result.reason.data).toEqual({ speed: "30 ft" });
+    expect(result.overrun).toEqual({ action: "fly", limit: 60, travelled: 115, units: "ft" });
+  });
+
+  it("relève un mode sans vitesse devant tout autre dépassement", () => {
+    const rule = makeDistanceRule(makeDeps());
+    const context = combatCtx({
+      movementAction: "burrow",
+      path: makeActionPath(["walk", "burrow"]),
+      measurePath: makeSegmentedMeasure([50, 5]),
+    });
+
+    expect(rule.evaluate(context).overrun).toEqual({
+      action: "burrow",
+      limit: 0,
+      travelled: 55,
+      units: "ft",
+    });
+  });
 });

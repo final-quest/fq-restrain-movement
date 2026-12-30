@@ -45,6 +45,24 @@ Chaque restriction peut laisser passer un déplacement sans être désactivée g
 - **Exemption par token** — via un flag sur le token.
 - **Hook `fq-restrain-movement.evaluate`** — un handler peut forcer l'autorisation ou le blocage.
 
+Le hook reçoit `(decision, changes, options, userId)` et a le dernier mot : il peut réécrire `decision.allowed` et
+`decision.reason` (`{ key, data }`, une clé de traduction et ses variables). Une décision bloquée par la limite de
+vitesse (`decision.rule === "distance"`) porte le relevé du dépassement, pour accorder une dérogation sur des
+chiffres sans remesurer le trajet :
+
+```js
+Hooks.on("fq-restrain-movement.evaluate", (decision) => {
+  // { action: "walk", limit: 30, travelled: 40, units: "ft" } — cumul du tour, dans l'unité de la scène.
+  const overrun = decision.overrun;
+  if (decision.rule === "distance" && overrun && overrun.travelled <= overrun.limit * 2) {
+    decision.allowed = true;
+  }
+});
+```
+
+Quand plusieurs points du trajet dépassent leur plafond (tour mêlant marche et vol), le relevé est le plus lourd
+rapporté à son plafond. `decision.distance` donne la distance mesurée, bloquée ou non.
+
 ## Compatibilité
 
 - Foundry VTT v14+ (vérifié 14.369)

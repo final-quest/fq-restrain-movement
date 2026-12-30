@@ -36,6 +36,47 @@ describe("intégration — limite de vitesse en combat", () => {
     expect(decision.rule).toBe(RULE_IDS.distance);
   });
 
+  it("publie la distance et le relevé du dépassement au hook, qui peut y fonder une dérogation", () => {
+    const ctx = makeContext({
+      inCombat: true,
+      isYourTurn: true,
+      speed: 30,
+      grid: makeGrid({ cost: 40 }),
+      override: false,
+    });
+    let seen;
+
+    const decision = evaluate(ctx, {
+      hooks: {
+        callAll: (_hookName, decisionObj) => {
+          seen = { distance: decisionObj.distance, overrun: decisionObj.overrun };
+          decisionObj.allowed = decisionObj.overrun.travelled <= decisionObj.overrun.limit * 2;
+        },
+      },
+    });
+
+    expect(seen).toEqual({
+      distance: 40,
+      overrun: { action: "walk", limit: 30, travelled: 40, units: "ft" },
+    });
+    expect(decision.allowed).toBe(true);
+  });
+
+  it("ne publie aucun relevé pour un déplacement dans la limite", () => {
+    const ctx = makeContext({
+      inCombat: true,
+      isYourTurn: true,
+      speed: 30,
+      grid: makeGrid({ cost: 30 }),
+      override: false,
+    });
+
+    const decision = evaluate(ctx, NOOP);
+
+    expect(decision.overrun).toBeUndefined();
+    expect(decision.distance).toBe(30);
+  });
+
   it("autorise en combat, à son tour, quand le cumul en pieds est dans la limite", () => {
     const ctx = makeContext({
       inCombat: true,

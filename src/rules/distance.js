@@ -70,6 +70,31 @@ function blockedReason(context, action, limit) {
 }
 
 /**
+ * Relevé chiffré d'un dépassement, publié avec le blocage : la distance cumulée
+ * à ce point du trajet, le plafond qu'elle franchit, le mode de déplacement et
+ * l'unité des deux chiffres (celle de la scène). Des faits, sans verdict : un
+ * module tiers les lit dans le hook d'évaluation pour décider d'une dérogation.
+ * @param {object} context
+ * @param {string} action
+ * @param {number} limit
+ * @param {number} travelled
+ * @returns {{action: string, limit: number, travelled: number, units: string|undefined}}
+ */
+function overrunOf(context, action, limit, travelled) {
+  return { action, limit, travelled, units: context.speedUnits };
+}
+
+/**
+ * Part du plafond consommée par un dépassement. Un plafond à 0 (acteur immobile
+ * dans ce mode) vaut un dépassement sans mesure : il l'emporte sur tous les autres.
+ * @param {{limit: number, travelled: number}} overrun
+ * @returns {number}
+ */
+function overrunRatio(overrun) {
+  return overrun.limit > 0 ? overrun.travelled / overrun.limit : Number.POSITIVE_INFINITY;
+}
+
+/**
  * Règle de limite de vitesse de combat, sensible au mode de déplacement.
  * En combat et au tour du token, bloque tout déplacement dont le cumul mesuré
  * dépasse la vitesse du mode utilisé (marche, vol, terrier, escalade, nage —
@@ -86,12 +111,17 @@ function blockedReason(context, action, limit) {
  * mesure expose les cumuls par waypoint ; sinon, repli sur une comparaison du
  * cumul total à la vitesse de l'action courante.
  *
+ * Un blocage porte, en plus de son motif, le relevé du dépassement (`overrun`,
+ * cf. `overrunOf`). Quand plusieurs points du trajet dépassent leur plafond, le
+ * motif annonce le premier rencontré et le relevé le plus lourd rapporté à son
+ * plafond : qui lit ce seul relevé sait qu'aucun autre point n'est allé plus loin.
+ *
  * Logique pure : `evaluate(context)` consomme `context.inCombat`,
  * `context.isYourTurn`, `context.speedByAction`, `context.movementAction` et
  * `context.grid` ; seul `isEnabled()` lit un réglage, via `deps.getSetting`.
  *
  * @param {{ getSetting?: (key: string) => any }} [deps]
- * @returns {{ id: string, isEnabled: () => boolean, evaluate: (context: object) => { allowed: boolean, reason: ({key: string, data: object}|null) } }}
+ * @returns {{ id: string, isEnabled: () => boolean, evaluate: (context: object) => { allowed: boolean, reason: ({key: string, data: object}|null), overrun?: {action: string, limit: number, travelled: number, units: string|undefined} } }}
  */
 export function makeDistanceRule(deps = {}) {
   const { getSetting } = { ...defaultDeps(), ...deps };
@@ -130,6 +160,9 @@ export function makeDistanceRule(deps = {}) {
       // Cumuls par waypoint : règle de bascule segment par segment.
       const cumulative = Array.isArray(result?.waypoints) ? result.waypoints : null;
       if (cumulative && cumulative.length === waypoints.length) {
+        let first = null;
+        let worst = null;
+
         for (let index = 1; index < waypoints.length; index += 1) {
           const action = waypoints[index]?.action ?? currentAction;
           const limit = limitFor(context, action);
@@ -139,8 +172,18 @@ export function makeDistanceRule(deps = {}) {
           if (typeof travelled !== "number") continue;
 
           if (travelled > limit) {
-            return { allowed: false, reason: blockedReason(context, action, limit) };
+            const overrun = overrunOf(context, action, limit, travelled);
+            first ??= overrun;
+            if (!worst || overrunRatio(overrun) > overrunRatio(worst)) worst = overrun;
           }
+        }
+
+        if (first) {
+          return {
+            allowed: false,
+            reason: blockedReason(context, first.action, first.limit),
+            overrun: worst,
+          };
         }
 
         return { allowed: true, reason: null };
@@ -152,11 +195,14 @@ export function makeDistanceRule(deps = {}) {
         return { allowed: true, reason: null };
       }
 
-      const allowed = total <= limit;
+      if (total <= limit) {
+        return { allowed: true, reason: null };
+      }
 
       return {
-        allowed,
-        reason: allowed ? null : blockedReason(context, currentAction, limit),
+        allowed: false,
+        reason: blockedReason(context, currentAction, limit),
+        overrun: overrunOf(context, currentAction, limit, total),
       };
     },
   };

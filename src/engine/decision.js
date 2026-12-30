@@ -14,13 +14,17 @@ const NOOP_HOOKS = { callAll() {} };
  *    → `allowed: true`, `rule: "override"`, aucune règle évaluée.
  * 3. Sinon, parcourt `getRules()` par précédence ; ignore les règles dont
  *    `isEnabled()` est faux ; la première règle activée qui bloque fixe
- *    `allowed`, `reason`, `rule` et stoppe.
+ *    `allowed`, `reason`, `rule` et stoppe. Le relevé chiffré qu'elle joint à
+ *    son blocage (`overrun`, pour la règle de distance) est recopié tel quel.
  * 4. Toujours appeler `Hooks.callAll(HOOK_EVALUATE, decision, changes, options, userId)`
  *    en dernier : un listener peut muter `decision.allowed`/`decision.reason`.
  *
+ * `distance` est lue APRÈS les règles : c'est la règle de distance qui la
+ * mesure et la dépose sur le contexte.
+ *
  * @param {object} context - contexte de mouvement (inCombat, isYourTurn, speed, override, grid, from, to, engagedPosition).
  * @param {{ hooks?: { callAll: Function } }} [deps]
- * @returns {{ allowed: boolean, reason?: string, from: object, to: object, distance?: number, rule?: string, tokenDocument: object }}
+ * @returns {{ allowed: boolean, reason?: ({key: string, data: object}|string), from: object, to: object, distance?: number, rule?: string, overrun?: {action: string, limit: number, travelled: number, units: string|undefined}, tokenDocument: object }}
  */
 export function evaluate(context, deps = {}) {
   const hooks = deps.hooks ?? (typeof Hooks !== "undefined" ? Hooks : NOOP_HOOKS);
@@ -30,8 +34,9 @@ export function evaluate(context, deps = {}) {
     reason: undefined,
     from: context.from,
     to: context.to,
-    distance: context.distance,
+    distance: undefined,
     rule: undefined,
+    overrun: undefined,
     tokenDocument: context.tokenDocument,
   };
 
@@ -46,10 +51,13 @@ export function evaluate(context, deps = {}) {
         decision.allowed = false;
         decision.reason = result.reason;
         decision.rule = rule.id;
+        decision.overrun = result.overrun;
         break;
       }
     }
   }
+
+  decision.distance = context.distance;
 
   hooks.callAll(HOOK_EVALUATE, decision, context.changes, context.options, context.userId);
 

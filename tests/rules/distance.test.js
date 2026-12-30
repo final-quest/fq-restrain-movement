@@ -169,4 +169,23 @@ describe("makeDistanceRule (limite de vitesse de combat)", () => {
 
     expect(context.distance).toBe(25);
   });
+
+  it("joint au blocage le relevé du dépassement, dans l'unité de la scène", () => {
+    const rule = makeDistanceRule(makeDeps());
+    const context = combatCtx({ grid: makeGrid({ cost: 45 }) });
+
+    expect(rule.evaluate(context).overrun).toEqual({
+      action: "walk",
+      limit: 30,
+      travelled: 45,
+      units: "ft",
+    });
+  });
+
+  it("ne joint aucun relevé à un déplacement autorisé", () => {
+    const rule = makeDistanceRule(makeDeps());
+    const context = combatCtx({ grid: makeGrid({ cost: 30 }) });
+
+    expect(rule.evaluate(context).overrun).toBeUndefined();
+  });
 });
